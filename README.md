@@ -19,6 +19,8 @@
 
 当前版本：**1.2.0**（`versionCode 3`） · 安装包大小：约 **15.9 MB** · 支持 **Android 8.0 及以上**
 
+**GitHub Releases 直接下载：** [ShiftCal-1.2.0.apk](https://github.com/mingongye/shiftcal/releases/download/v1.2.0/ShiftCal-1.2.0.apk) · [SHA-256 校验文件](https://github.com/mingongye/shiftcal/releases/download/v1.2.0/ShiftCal-1.2.0.apk.sha256)
+
 | 文件 | SHA-256 |
 |---|---|
 | [`release/ShiftCal-1.2.0.apk`](release/ShiftCal-1.2.0.apk) | `936826851171f6f07c1bcf8c1a5cd2c7d9725802d5cd937e77cde949d13957e4` |
