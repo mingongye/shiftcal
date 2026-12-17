@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- 与浅色主题 background 一致 -->
+    <color name="window_background">#F5F6FC</color>
+    <color name="splash_background">#FBF8F2</color>
+</resources>

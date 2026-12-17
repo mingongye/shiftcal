@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- soft shadow -->
+    <path
+        android:fillColor="#E6DCCF"
+        android:pathData="M28,38 H74 A10,10 0 0 1 84,48 V80 A10,10 0 0 1 74,90 H28 A10,10 0 0 1 18,80 V48 A10,10 0 0 1 28,38 Z" />
+
+    <!-- calendar body -->
+    <path
+        android:fillColor="#FCF8F1"
+        android:pathData="M28,33 H74 A11,11 0 0 1 85,44 V79 A11,11 0 0 1 74,90 H28 A11,11 0 0 1 17,79 V44 A11,11 0 0 1 28,33 Z" />
+
+    <!-- header band -->
+    <path
+        android:fillColor="#B2D7C2"
+        android:pathData="M31,31 H71 A10,10 0 0 1 81,41 V47 H21 V41 A10,10 0 0 1 31,31 Z" />
+
+    <!-- binder rings -->
+    <path
+        android:strokeColor="#F3E6D2"
+        android:strokeLineCap="round"
+        android:strokeWidth="6"
+        android:pathData="M40,23 L40,36" />
+    <path
+        android:strokeColor="#F3E6D2"
+        android:strokeLineCap="round"
+        android:strokeWidth="6"
+        android:pathData="M62,23 L62,36" />
+
+    <!-- calendar lines -->
+    <path
+        android:strokeColor="#4D8B75"
+        android:strokeLineCap="round"
+        android:strokeWidth="5"
+        android:pathData="M35,59 L64,59" />
+    <path
+        android:strokeColor="#4D8B75"
+        android:strokeLineCap="round"
+        android:strokeWidth="5"
+        android:pathData="M35,70 L61,70" />
+    <path
+        android:strokeColor="#4D8B75"
+        android:strokeLineCap="round"
+        android:strokeWidth="5"
+        android:pathData="M35,81 L54,81" />
+
+    <!-- accent dots -->
+    <path
+        android:fillColor="#578F7A"
+        android:pathData="M68,78 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+
+    <!-- cute calendar face -->
+    <path
+        android:fillColor="#FFFBF4"
+        android:pathData="M47,39 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
+    <path
+        android:fillColor="#FFFBF4"
+        android:pathData="M55,39 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
+    <path
+        android:strokeColor="#FFFBF4"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.3"
+        android:pathData="M47.5,42.5 Q51,44.8 54.5,42.5" />
+
+    <!-- rosy cheeks -->
+    <path
+        android:fillAlpha="0.65"
+        android:fillColor="#F3B7C0"
+        android:pathData="M32,41 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+    <path
+        android:fillAlpha="0.65"
+        android:fillColor="#F3B7C0"
+        android:pathData="M70,41 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+
+    <!-- little heart inside the calendar -->
+    <path
+        android:fillColor="#E8A5B3"
+        android:pathData="M74,69 C72,66.5 68.5,64.5 68.5,62.3 C68.5,60.5 70,59.4 71.6,59.8 C72.5,60 73,60.6 74,61.2 C75,60.6 75.5,60 76.4,59.8 C78,59.4 79.5,60.5 79.5,62.3 C79.5,64.5 76,66.5 74,69 Z" />
+
+    <!-- outline -->
+    <path
+        android:strokeColor="#E8DED1"
+        android:strokeWidth="1.2"
+        android:pathData="M28,33 H74 A11,11 0 0 1 85,44 V79 A11,11 0 0 1 74,90 H28 A11,11 0 0 1 17,79 V44 A11,11 0 0 1 28,33 Z" />
+</vector>

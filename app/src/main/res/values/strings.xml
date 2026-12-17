@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">日历</string>
+    <string name="widget_label">近期安排</string>
+    <string name="widget_description">根据小组件尺寸显示从今天起的多天安排</string>
+    <string name="widget_month_label">本月月历</string>
+    <string name="widget_month_description">显示本月日历与每天的状态颜色</string>
+    <string name="widget_next_label">下一次状态变化</string>
+    <string name="widget_next_description">显示距离下次状态变化还有多久</string>
+</resources>

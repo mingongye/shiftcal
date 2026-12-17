@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与深色主题 background 一致 -->
+    <color name="window_background">#101322</color>
+    <color name="splash_background">#1D1A1E</color>
+</resources>

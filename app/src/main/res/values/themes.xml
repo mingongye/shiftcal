@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ShiftCal" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- 启动瞬间就与 App 背景一致，避免闪白/闪黑 -->
+        <item name="android:windowBackground">@drawable/launch_splash</item>
+        <!-- 状态栏/导航栏透明，透出 App 背景色 -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- 浅色背景下用深色状态栏图标（API 23+）。深色模式由 values-night 覆盖 -->
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

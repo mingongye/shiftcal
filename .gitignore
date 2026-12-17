@@ -1,0 +1,25 @@
+# Gradle / build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# Local Android configuration
+local.properties
+
+# IDE files
+.idea/
+*.iml
+
+# OS / misc
+.DS_Store
+Thumbs.db
+*.log
+
+# Release signing secrets / local environment (never commit)
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
