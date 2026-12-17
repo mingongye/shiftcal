@@ -18,8 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +62,7 @@ fun YearViewScreen(
                 title = { Text("年视图") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "返回")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -86,7 +86,7 @@ fun YearViewScreen(
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     IconButton(onClick = viewModel::prevYear) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "上一年")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "上一年")
                     }
                     Text(
                         text = "${state.year} 年",
@@ -95,7 +95,7 @@ fun YearViewScreen(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                     IconButton(onClick = viewModel::nextYear) {
-                        Icon(Icons.Default.ChevronRight, contentDescription = "下一年")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "下一年")
                     }
                 }
             }

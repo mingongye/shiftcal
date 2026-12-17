@@ -9,7 +9,7 @@
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.2.0-F06292)
+![Version](https://img.shields.io/badge/version-1.2.1-F06292)
 
 [下载安装包](#下载与安装) · [功能一览](#功能一览) · [隐私与网络](#隐私与网络) · [自己构建](#自己构建)
 
@@ -17,20 +17,20 @@
 
 ## 下载与安装
 
-当前版本：**1.2.0**（`versionCode 3`） · 安装包大小：约 **15.9 MB** · 支持 **Android 8.0 及以上**
+当前版本：**1.2.1**（`versionCode 4`） · 安装包大小：约 **3.0 MB** · 支持 **Android 8.0 及以上**
 
-**GitHub Releases 直接下载：** [ShiftCal-1.2.0.apk](https://github.com/mingongye/shiftcal/releases/download/v1.2.0/ShiftCal-1.2.0.apk) · [SHA-256 校验文件](https://github.com/mingongye/shiftcal/releases/download/v1.2.0/ShiftCal-1.2.0.apk.sha256)
+**GitHub Releases 直接下载：** [ShiftCal-1.2.1.apk](https://github.com/mingongye/shiftcal/releases/download/v1.2.1/ShiftCal-1.2.1.apk) · [SHA-256 校验文件](https://github.com/mingongye/shiftcal/releases/download/v1.2.1/ShiftCal-1.2.1.apk.sha256)
 
 | 文件 | SHA-256 |
 |---|---|
-| [`release/ShiftCal-1.2.0.apk`](release/ShiftCal-1.2.0.apk) | `936826851171f6f07c1bcf8c1a5cd2c7d9725802d5cd937e77cde949d13957e4` |
+| [`release/ShiftCal-1.2.1.apk`](release/ShiftCal-1.2.1.apk) | `9e1180d62fc6936059796ba90c3bac4c834470f417068e5266995a3a11d85000` |
 
 **手机直接安装：** 把 APK 发到手机，允许“安装未知应用”后打开即可。
 
 **用 adb 安装：**
 
 ```bash
-adb install -r release/ShiftCal-1.2.0.apk
+adb install -r release/ShiftCal-1.2.1.apk
 ```
 
 > [!NOTE]
@@ -134,12 +134,28 @@ Windows 下把 `./gradlew` 换成 `gradlew.bat`。如果 Gradle 找不到 Androi
 
 | 构建任务 | 产物 | 用途 |
 |---|---|---|
-| `:app:assembleRelease` | `app/build/outputs/apk/release/app-release.apk` | 日常安装与发布；优化后的 ART 代码，冷启动明显快于 debug 包 |
+| `:app:assembleRelease` | `app/build/outputs/apk/release/app-release.apk` | 日常安装与发布；启用 R8 压缩与资源裁剪，优化后的 ART 代码冷启动明显快于 debug 包 |
 | `:app:assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk` | 仅用于调试与开发；不要用它评估启动速度 |
 | `:app:testDebugUnitTest` | `app/build/reports/tests/testDebugUnitTest/index.html` | 单元测试报告 |
 
 > [!TIP]
 > release 构建目前复用调试签名（`app/build.gradle.kts` 中 `signingConfig = signingConfigs.getByName("debug")`），所以在自己电脑上生成的 APK 与仓库内的安装包具有相同的调试证书，可覆盖安装并保留数据。
+
+### 安装包为什么变小了
+
+v1.2.1 针对“APK 不大、安装后却很占空间”的问题做了精简。同一台测试手机（HyperOS，arm64）上的实测对比：
+
+| 项目 | v1.2.0 | v1.2.1 |
+|---|---:|---:|
+| APK 文件 | 15.9 MB | 3.0 MB |
+| 系统“应用大小” | 82.33 MB | 17.95 MB |
+| 系统“总计”（含数据与缓存） | 83.66 MB | 20.02 MB |
+
+- 旧版 release 未开启 R8，应用完整的 49.7 MB 未压缩 DEX 被保留；系统再做 ART 优化后，“应用大小”远大于 APK 本身。
+- 新版启用 `isMinifyEnabled = true` 与 `isShrinkResources = true`，按实际引用保留代码与资源；对 kotlinx.serialization、Room 的反射入口保留必要的 keep 规则。
+- 移除未使用的 `material-icons-extended`、Compose 预览工具和 `glance-material3`，改用 `material-icons-core` 加本地定义的 `TodayIcon`，并排除重复的 `META-INF` 许可文件。
+
+> 安装后的占用由系统是否提前编译（dex2oat）及缓存策略决定，不同设备、不同使用阶段会有差异；APK 文件大小是固定的。
 
 ## 技术栈
 
@@ -182,8 +198,8 @@ Windows 下把 `./gradlew` 换成 `gradlew.bat`。如果 Gradle 找不到 Androi
 │       │   └── res/                     主题、图标、启动页、字符串与小组件配置
 │       └── test/                        136 个 JVM 单元测试
 ├── release/
-│   ├── ShiftCal-1.2.0.apk               已构建好的安装包
-│   └── ShiftCal-1.2.0.apk.sha256        SHA-256 校验文件
+│   ├── ShiftCal-1.2.1.apk               已构建好的安装包（v1.2.0 的旧包见 GitHub Releases）
+│   └── ShiftCal-1.2.1.apk.sha256        SHA-256 校验文件
 ├── gradle/                              Wrapper 与版本目录 libs.versions.toml
 ├── build.gradle.kts / settings.gradle.kts
 ├── gradlew / gradlew.bat
@@ -210,6 +226,11 @@ Windows 下把 `./gradlew` 换成 `gradlew.bat`。如果 Gradle 找不到 Androi
 - JSON 备份编解码、版本校验、复制上月、ICS 往返、外观滑块换算、农历 / 节气 / 倒数日计算、系统栏外观等。
 
 第一次构建会下载 Gradle 与依赖，耗时会比之后长；仓库的 `settings.gradle.kts` 里先配置了腾讯云 Maven 镜像，再回退到 Google / Maven Central 官方仓库。
+
+## 版本亮点（v1.2.1）
+
+- **安装体积大幅减小**：R8 代码压缩 / 优化、资源裁剪与依赖清理后，APK 从 15.9 MB 降到 3.0 MB；实测安装后的“应用大小”从 82.33 MB 降到 17.95 MB。
+- **行为保持不变**：版本号升至 `1.2.1`（`versionCode 4`），仍使用原调试证书签名，可直接覆盖安装旧版并保留排班、状态与设置；数据库结构未变。
 
 ## 版本亮点（v1.2.0）
 

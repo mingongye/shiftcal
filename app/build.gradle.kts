@@ -14,14 +14,16 @@ android {
         applicationId = "com.shiftcal.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // 发布包开启 R8 代码压缩/优化与资源裁剪，去掉未引用的库代码和资源。
+            isMinifyEnabled = true
+            isShrinkResources = true
             // 本地自用分发包沿用 debug 签名，这样可以直接覆盖安装现有的 debug 版并保留数据；
             // 如果以后要公开分发，请换成独立的 release keystore。
             signingConfig = signingConfigs.getByName("debug")
@@ -51,7 +53,8 @@ android {
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/{AL2.0,LGPL2.1,*.version,/**/LICENSE.txt}"
+            excludes += "/kotlin-tooling-metadata.json"
         }
     }
 
@@ -77,10 +80,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
-    debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.compose.material.icons.core)
 
     implementation(libs.androidx.navigation.compose)
 
@@ -91,7 +92,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.androidx.glance.appwidget)
-    implementation(libs.androidx.glance.material3)
 
     implementation(libs.kotlinx.serialization.json)
     implementation("cn.6tail:lunar:1.7.9")

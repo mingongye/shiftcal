@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -134,15 +134,15 @@ fun DayDetailScreen(
                 title = { Text(ShiftTextParser.dateLabel(date)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "返回")
                     }
                 },
                 actions = {
                     IconButton(onClick = { onNavigateDay(date.minusDays(1)) }) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "前一天")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "前一天")
                     }
                     IconButton(onClick = { onNavigateDay(date.plusDays(1)) }) {
-                        Icon(Icons.Default.ChevronRight, contentDescription = "后一天")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "后一天")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

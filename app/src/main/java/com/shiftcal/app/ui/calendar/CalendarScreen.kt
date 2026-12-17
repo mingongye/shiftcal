@@ -53,14 +53,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -138,6 +137,7 @@ import com.shiftcal.app.domain.model.Shift
 import com.shiftcal.app.domain.model.ShiftStatus
 import com.shiftcal.app.domain.model.toHourMinute
 import com.shiftcal.app.domain.parser.ShiftTextParser
+import com.shiftcal.app.ui.common.TodayIcon
 import com.shiftcal.app.ui.common.EmptyState
 import com.shiftcal.app.ui.common.SectionCard
 import com.shiftcal.app.ui.common.TimePickerDialog
@@ -1134,7 +1134,7 @@ private fun PeriodHeader(
                 IconButton(
                     onClick = onPrev,
                     modifier = Modifier.size(40.dp),
-                ) { Icon(Icons.Default.ChevronLeft, contentDescription = "上一页", tint = contentColor) }
+                ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "上一页", tint = contentColor) }
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -1180,7 +1180,7 @@ private fun PeriodHeader(
                 IconButton(
                     onClick = onNext,
                     modifier = Modifier.size(40.dp),
-                ) { Icon(Icons.Default.ChevronRight, contentDescription = "下一页", tint = contentColor) }
+                ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "下一页", tint = contentColor) }
                 Box {
                     IconButton(
                         onClick = { menuExpanded = true },
@@ -1209,7 +1209,7 @@ private fun PeriodHeader(
                             menuExpanded = false
                             onOpenSearch()
                         }
-                        CalendarMenuItem("日期跳转", "直接跳到指定日期", Icons.Default.Today) {
+                        CalendarMenuItem("日期跳转", "直接跳到指定日期", TodayIcon) {
                             menuExpanded = false
                             onOpenDateJump()
                         }
@@ -1966,7 +1966,7 @@ fun ShiftListScreen(
                 title = { Text("${state.yearMonth.year} 年 ${state.yearMonth.monthValue} 月 · 列表") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "返回")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
