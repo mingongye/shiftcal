@@ -9,7 +9,7 @@
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.2.1-F06292)
+![Version](https://img.shields.io/badge/version-1.2.2-F06292)
 
 [下载安装包](#下载与安装) · [功能一览](#功能一览) · [隐私与网络](#隐私与网络) · [自己构建](#自己构建)
 
@@ -17,20 +17,20 @@
 
 ## 下载与安装
 
-当前版本：**1.2.1**（`versionCode 4`） · 安装包大小：约 **3.0 MB** · 支持 **Android 8.0 及以上**
+当前版本：**1.2.2**（`versionCode 5`） · 安装包大小：约 **3.0 MB** · 支持 **Android 8.0 及以上**
 
-**GitHub Releases 直接下载：** [ShiftCal-1.2.1.apk](https://github.com/mingongye/shiftcal/releases/download/v1.2.1/ShiftCal-1.2.1.apk) · [SHA-256 校验文件](https://github.com/mingongye/shiftcal/releases/download/v1.2.1/ShiftCal-1.2.1.apk.sha256)
+**GitHub Releases 直接下载：** [ShiftCal-1.2.2.apk](https://github.com/mingongye/shiftcal/releases/download/v1.2.2/ShiftCal-1.2.2.apk) · [SHA-256 校验文件](https://github.com/mingongye/shiftcal/releases/download/v1.2.2/ShiftCal-1.2.2.apk.sha256)
 
 | 文件 | SHA-256 |
 |---|---|
-| [`release/ShiftCal-1.2.1.apk`](release/ShiftCal-1.2.1.apk) | `9e1180d62fc6936059796ba90c3bac4c834470f417068e5266995a3a11d85000` |
+| [`release/ShiftCal-1.2.2.apk`](release/ShiftCal-1.2.2.apk) | `04c651e896a73c3c5b31aca91e341acde4cd6460a43b71f5ac183a606fe2e713` |
 
 **手机直接安装：** 把 APK 发到手机，允许“安装未知应用”后打开即可。
 
 **用 adb 安装：**
 
 ```bash
-adb install -r release/ShiftCal-1.2.1.apk
+adb install -r release/ShiftCal-1.2.2.apk
 ```
 
 > [!NOTE]
@@ -42,7 +42,7 @@ adb install -r release/ShiftCal-1.2.1.apk
 
 - **月 / 周 / 年视图**：月历完整展示整月，周视图逐行列出每天的星期、农历与状态；年视图用 12 个彩色月格总览全年节奏，并统计有安排天数和各状态天数。
 - **月 ↔ 周缩放**：双指张开从月视图切到周视图，双指捏合回到月视图；标题下方的「月 / 周」按钮也可直接切换，模式会记住。
-- **选择与详情**：单击日期立即选中并更新摘要；双击进入日详情；长按进入批量选择，可一次改状态或加备注。
+- **选择与详情**：单击日期立即选中并更新摘要；双击进入日详情；长按进入批量选择。抬手后保持选择，可继续点按其他日期增减，也可以按住并滑动连续选择或取消经过的日期，松手后通过操作栏一次改状态或加备注。
 - **节假一目了然**：有安排的日期带上状态色；今天、选中日期有独立强调；有备注的日期有小圆点。
 
 ### 状态、备注与日详情
@@ -121,7 +121,7 @@ API Key 保存在应用本机的 DataStore 中。**导出的 JSON 备份默认�
 git clone https://github.com/mingongye/shiftcal.git
 cd shiftcal
 
-# 2. 运行 136 个 JVM 单元测试
+# 2. 运行 142 个 JVM 单元测试
 ./gradlew :app:testDebugUnitTest
 
 # 3. 构建可安装的 release 包
@@ -196,10 +196,10 @@ v1.2.1 针对“APK 不大、安装后却很占空间”的问题做了精简。
 │       │   │   │   └── cycle/            循环模板
 │       │   │   └── widget/              Glance 小组件、内容渲染、Updater、午夜 Receiver
 │       │   └── res/                     主题、图标、启动页、字符串与小组件配置
-│       └── test/                        136 个 JVM 单元测试
+│       └── test/                        142 个 JVM 单元测试
 ├── release/
-│   ├── ShiftCal-1.2.1.apk               已构建好的安装包（v1.2.0 的旧包见 GitHub Releases）
-│   └── ShiftCal-1.2.1.apk.sha256        SHA-256 校验文件
+│   ├── ShiftCal-1.2.2.apk               已构建好的安装包（旧版见 GitHub Releases）
+│   └── ShiftCal-1.2.2.apk.sha256        SHA-256 校验文件
 ├── gradle/                              Wrapper 与版本目录 libs.versions.toml
 ├── build.gradle.kts / settings.gradle.kts
 ├── gradlew / gradlew.bat
@@ -216,16 +216,22 @@ v1.2.1 针对“APK 不大、安装后却很占空间”的问题做了精简。
 
 ## 测试
 
-当前共 **136 个 JVM 单元测试**，全部通过；不需要真机或模拟器。覆盖范围包括：
+当前共 **142 个 JVM 单元测试**，全部通过；不需要真机或模拟器。覆盖范围包括：
 
 - 排班文本解析（三行块与旧单行格式）、目标年月推断、自动新建 / 复用状态、带时间段状态；
 - 日历范围计算：三页月历、三周窗口、跨月 / 跨年周、同月切日不重复查询；
 - `CalendarViewModel` 预加载：用内存 Room 验证翻月、翻周后相邻页数据完整（跨年周同样覆盖）；
+- 批量选择范围：单日、正反向拖动、跨月跨年、保留此前已选日期，以及拖回时仅收窄本次范围；
 - 月 / 周滑动方向与阈值、缩放手势；
 - 状态自定义、同一天多状态、数据库 1→5 迁移与不丢数据；
 - JSON 备份编解码、版本校验、复制上月、ICS 往返、外观滑块换算、农历 / 节气 / 倒数日计算、系统栏外观等。
 
 第一次构建会下载 Gradle 与依赖，耗时会比之后长；仓库的 `settings.gradle.kts` 里先配置了腾讯云 Maven 镜像，再回退到 Google / Maven Central 官方仓库。
+
+## 版本亮点（v1.2.2）
+
+- **批量选择真正可用**：长按进入批量选择后，抬手不再退出；支持继续点按其他日期切换选中状态，也支持按住日期滑动连续选中经过的日期。反向拖回会收窄本次范围，同时保留此前已选的日期；选择期间暂停整页翻动，月视图与周视图行为一致。
+- **选择逻辑可测试**：新增 `CalendarSelection` 纯逻辑及 6 个单元测试，覆盖单日、正反向、跨月跨年、保留既有选择与拖回收窄，JVM 单元测试总数为 142。
 
 ## 版本亮点（v1.2.1）
 

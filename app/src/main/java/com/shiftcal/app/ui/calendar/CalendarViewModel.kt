@@ -20,6 +20,7 @@ import com.shiftcal.app.data.SettingsStore
 import com.shiftcal.app.data.ShiftRepository
 import com.shiftcal.app.data.StatusRepository
 import com.shiftcal.app.domain.calendar.CalendarRange
+import com.shiftcal.app.domain.calendar.CalendarSelection
 import com.shiftcal.app.domain.calendar.CycleGenerator
 import com.shiftcal.app.domain.calendar.ScheduleInsights
 import com.shiftcal.app.domain.calendar.ScheduleInsightCalculator
@@ -316,6 +317,15 @@ class CalendarViewModel(
     fun toggleSelection(date: LocalDate) {
         val current = selectedDates.value
         selectedDates.value = if (date in current) current - date else current + date
+    }
+
+    /**
+     * 长按后拖动经过的日期：保留按下前的选择，并加入 anchor..current 这一段。
+     * 拖动过程中 current 变化时用同一个 base 重算，避免来回拖动留下残影。
+     */
+    fun dragSelection(base: Set<LocalDate>, anchor: LocalDate, current: LocalDate) {
+        val updated = CalendarSelection.drag(base, anchor, current)
+        if (updated != selectedDates.value) selectedDates.value = updated
     }
 
     fun clearSelection() {

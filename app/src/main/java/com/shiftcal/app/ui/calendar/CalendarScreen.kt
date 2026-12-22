@@ -101,6 +101,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -108,10 +109,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
@@ -149,6 +155,7 @@ import com.shiftcal.app.ui.theme.appCorner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -347,7 +354,9 @@ fun CalendarScreen(
                                                 viewModel.selectDate(date)
                                             }
                                         },
+                                        onToggleSelect = viewModel::toggleSelection,
                                         onLongSelect = { date -> viewModel.startSelection(date) },
+                                        onDragSelection = viewModel::dragSelection,
                                         onOpenDay = { date ->
                                             if (state.selectedDates.isEmpty()) {
                                                 viewModel.selectDate(date)
@@ -401,7 +410,9 @@ fun CalendarScreen(
                                             viewModel.selectDate(selected)
                                         }
                                     },
+                                    onToggleSelect = viewModel::toggleSelection,
                                     onLongSelect = { viewModel.startSelection(it) },
+                                    onDragSelection = viewModel::dragSelection,
                                     onOpenDay = { date ->
                                         if (state.selectedDates.isEmpty()) {
                                             viewModel.selectDate(date)
@@ -846,12 +857,156 @@ private fun CalendarGestures(
     }
 }
 
+/** 一页日历里各个日期在窗口中的实际位置，拖动选择时用来判断当前手指落在哪一天。 */
+private class DateHitTargets {
+    private val bounds = mutableMapOf<LocalDate, Rect>()
+    var originInRoot: Offset = Offset.Zero
+
+    fun record(date: LocalDate, rect: Rect) {
+        bounds[date] = rect
+    }
+
+    fun dateAt(position: Offset): LocalDate? {
+        val pointInRoot = originInRoot + position
+        return bounds.entries.firstOrNull { (_, rect) -> rect.contains(pointInRoot) }?.key
+    }
+}
+
+private enum class SelectionWaitOutcome { TAP, DRAG, CANCEL }
+
+/**
+ * 浮动在日期格/周行上方的整页选择手势。它不处理选择模式之外的单击和双击；
+ * 那些仍交给格子自己的 detectTapGestures。这样单点选日、双击进详情和翻页行为保持不变。
+ */
+@Composable
+private fun rememberDateRangeSelectionModifier(
+    hitTargets: DateHitTargets,
+    selectedDates: Set<LocalDate>,
+    onLongSelect: (LocalDate) -> Unit,
+    onToggleSelect: (LocalDate) -> Unit,
+    onDragSelection: (Set<LocalDate>, LocalDate, LocalDate) -> Unit,
+): Modifier {
+    val haptic = LocalHapticFeedback.current
+    val currentSelectedDates by rememberUpdatedState(selectedDates)
+    val currentOnLongSelect by rememberUpdatedState(onLongSelect)
+    val currentOnToggleSelect by rememberUpdatedState(onToggleSelect)
+    val currentOnDragSelection by rememberUpdatedState(onDragSelection)
+
+    return Modifier
+        .onGloballyPositioned { hitTargets.originInRoot = it.localToRoot(Offset.Zero) }
+        .pointerInput(hitTargets) {
+            detectDateRangeSelection(
+                hitTargets = hitTargets,
+                selectedDates = { currentSelectedDates },
+                onLongSelect = { date ->
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    currentOnLongSelect(date)
+                },
+                onToggleSelect = { date -> currentOnToggleSelect(date) },
+                onDragSelection = { base, anchor, current ->
+                    currentOnDragSelection(base, anchor, current)
+                },
+            )
+        }
+}
+
+private suspend fun PointerInputScope.detectDateRangeSelection(
+    hitTargets: DateHitTargets,
+    selectedDates: () -> Set<LocalDate>,
+    onLongSelect: (LocalDate) -> Unit,
+    onToggleSelect: (LocalDate) -> Unit,
+    onDragSelection: (Set<LocalDate>, LocalDate, LocalDate) -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val anchor = hitTargets.dateAt(down.position) ?: return@awaitEachGesture
+        val initial = selectedDates()
+        val selecting = initial.isNotEmpty()
+        var hovered = anchor
+        val longPressTimeout = viewConfiguration.longPressTimeoutMillis
+        val touchSlop = viewConfiguration.touchSlop
+
+        val outcome = withTimeoutOrNull(longPressTimeout) {
+            var result: SelectionWaitOutcome? = null
+            while (result == null) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id }
+                val multiplePointers = event.changes.count { it.pressed } > 1
+                when {
+                    change == null || multiplePointers -> result = SelectionWaitOutcome.CANCEL
+                    !change.pressed -> result = if (selecting) SelectionWaitOutcome.TAP else SelectionWaitOutcome.CANCEL
+                    (change.position - down.position).getDistance() > touchSlop -> {
+                        if (selecting) {
+                            change.consume()
+                            hovered = hitTargets.dateAt(change.position) ?: anchor
+                            result = SelectionWaitOutcome.DRAG
+                        } else {
+                            // 还没进入选择模式：让横向翻页或纵向滚动正常接管。
+                            result = SelectionWaitOutcome.CANCEL
+                        }
+                    }
+                }
+            }
+            result
+        }
+
+        if (!selecting) {
+            // 只有按满长按阈值才开始拖动选择；提前松手、移动或多指都交回原来的手势。
+            if (outcome != null) return@awaitEachGesture
+            onDragSelection(emptySet(), anchor, anchor)
+            dragDateSelection(down.id, hitTargets, emptySet(), anchor, anchor, onDragSelection)
+            return@awaitEachGesture
+        }
+
+        when (outcome) {
+            null -> {
+                // 选择模式内长按：加入该日并反馈；之后松手不能把它重新切换掉。
+                onLongSelect(anchor)
+                onDragSelection(initial, anchor, anchor)
+                hovered = anchor
+            }
+            SelectionWaitOutcome.DRAG -> onDragSelection(initial, anchor, hovered)
+            SelectionWaitOutcome.TAP -> {
+                onToggleSelect(anchor)
+                return@awaitEachGesture
+            }
+            SelectionWaitOutcome.CANCEL -> return@awaitEachGesture
+        }
+
+        dragDateSelection(down.id, hitTargets, initial, anchor, hovered, onDragSelection)
+    }
+}
+
+private suspend fun AwaitPointerEventScope.dragDateSelection(
+    pointerId: PointerId,
+    hitTargets: DateHitTargets,
+    base: Set<LocalDate>,
+    anchor: LocalDate,
+    startDate: LocalDate,
+    onDragSelection: (Set<LocalDate>, LocalDate, LocalDate) -> Unit,
+) {
+    var previous = startDate
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+        if (event.changes.count { it.pressed } > 1) break
+        if (!change.pressed) break
+        change.consume()
+        val date = hitTargets.dateAt(change.position) ?: continue
+        if (date != previous) {
+            previous = date
+            onDragSelection(base, anchor, date)
+        }
+    }
+}
+
 /**
  * 跟手横向分页容器：当前页与相邻页同时排布，拖动时相邻页从屏幕边缘滑入；
  * 松手后按位移决定翻页或回弹，翻页完成才提交到 ViewModel。
  */
 @Composable
 private fun SwipePager(
+    enabled: Boolean = true,
     onCommitNext: () -> Unit,
     onCommitPrev: () -> Unit,
     content: @Composable (dragPx: Float, widthPx: Int) -> Unit,
@@ -882,7 +1037,8 @@ private fun SwipePager(
             .fillMaxWidth()
             .onSizeChanged { widthPx = it.width }
             .clipToBounds()
-            .pointerInput(Unit) {
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
                 detectHorizontalDragGestures(
                     onDragStart = {
                         settleJob?.cancel()
@@ -932,12 +1088,18 @@ private fun MonthPager(
     holidayRevision: Int,
     selectedDates: Set<LocalDate>,
     onSelect: (LocalDate) -> Unit,
+    onToggleSelect: (LocalDate) -> Unit,
     onLongSelect: (LocalDate) -> Unit,
+    onDragSelection: (Set<LocalDate>, LocalDate, LocalDate) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onCommitNext: () -> Unit,
     onCommitPrev: () -> Unit,
 ) {
-    SwipePager(onCommitNext = onCommitNext, onCommitPrev = onCommitPrev) { dragPx, widthPx ->
+    SwipePager(
+        enabled = selectedDates.isEmpty(),
+        onCommitNext = onCommitNext,
+        onCommitPrev = onCommitPrev,
+    ) { dragPx, widthPx ->
         if (dragPx > 0.5f) {
             Box(
                 modifier = Modifier
@@ -955,7 +1117,9 @@ private fun MonthPager(
                     holidayRevision = holidayRevision,
                     selectedDates = selectedDates,
                     onSelect = onSelect,
+                    onToggleSelect = onToggleSelect,
                     onLongSelect = onLongSelect,
+                    onDragSelection = onDragSelection,
                     onOpenDay = onOpenDay,
                 )
             }
@@ -976,7 +1140,9 @@ private fun MonthPager(
                     holidayRevision = holidayRevision,
                     selectedDates = selectedDates,
                     onSelect = onSelect,
+                    onToggleSelect = onToggleSelect,
                     onLongSelect = onLongSelect,
+                    onDragSelection = onDragSelection,
                     onOpenDay = onOpenDay,
                 )
             }
@@ -997,7 +1163,9 @@ private fun MonthPager(
                 holidayRevision = holidayRevision,
                 selectedDates = selectedDates,
                 onSelect = onSelect,
+                onToggleSelect = onToggleSelect,
                 onLongSelect = onLongSelect,
+                onDragSelection = onDragSelection,
                 onOpenDay = onOpenDay,
             )
         }
@@ -1016,12 +1184,18 @@ private fun WeekPager(
     compact: Boolean,
     selectedDates: Set<LocalDate>,
     onSelect: (LocalDate) -> Unit,
+    onToggleSelect: (LocalDate) -> Unit,
     onLongSelect: (LocalDate) -> Unit,
+    onDragSelection: (Set<LocalDate>, LocalDate, LocalDate) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onCommitNext: () -> Unit,
     onCommitPrev: () -> Unit,
 ) {
-    SwipePager(onCommitNext = onCommitNext, onCommitPrev = onCommitPrev) { dragPx, widthPx ->
+    SwipePager(
+        enabled = selectedDates.isEmpty(),
+        onCommitNext = onCommitNext,
+        onCommitPrev = onCommitPrev,
+    ) { dragPx, widthPx ->
         if (dragPx > 0.5f) {
             Box(
                 modifier = Modifier
@@ -1039,7 +1213,9 @@ private fun WeekPager(
                     compact = compact,
                     selectedDates = selectedDates,
                     onSelect = onSelect,
+                    onToggleSelect = onToggleSelect,
                     onLongSelect = onLongSelect,
+                    onDragSelection = onDragSelection,
                     onOpenDay = onOpenDay,
                 )
             }
@@ -1060,7 +1236,9 @@ private fun WeekPager(
                     compact = compact,
                     selectedDates = selectedDates,
                     onSelect = onSelect,
+                    onToggleSelect = onToggleSelect,
                     onLongSelect = onLongSelect,
+                    onDragSelection = onDragSelection,
                     onOpenDay = onOpenDay,
                 )
             }
@@ -1081,7 +1259,9 @@ private fun WeekPager(
                 compact = compact,
                 selectedDates = selectedDates,
                 onSelect = onSelect,
+                onToggleSelect = onToggleSelect,
                 onLongSelect = onLongSelect,
+                onDragSelection = onDragSelection,
                 onOpenDay = onOpenDay,
             )
         }
@@ -1367,7 +1547,9 @@ private fun MonthGrid(
     holidayRevision: Int,
     selectedDates: Set<LocalDate>,
     onSelect: (LocalDate) -> Unit,
+    onToggleSelect: (LocalDate) -> Unit,
     onLongSelect: (LocalDate) -> Unit,
+    onDragSelection: (Set<LocalDate>, LocalDate, LocalDate) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
 ) {
     val statusById = remember(statuses) { statuses.associateBy { it.id } }
@@ -1379,9 +1561,22 @@ private fun MonthGrid(
     // 固定为 6 行的高度，但只渲染本月实际需要的周数；
     // 4/5 周月份在卡片底部留出空白，避免整页高度随月份跳动。
     val gridHeight = 64.dp * (fontScale * 6) + 5.dp
+    val selectionMode = selectedDates.isNotEmpty()
+    // 换月后必须换一张命中表，否则上一页残留的日期矩形会抢先命中新页的格子。
+    val hitTargets = remember(yearMonth) { DateHitTargets() }
+    val rangeSelectionModifier = rememberDateRangeSelectionModifier(
+        hitTargets = hitTargets,
+        selectedDates = selectedDates,
+        onLongSelect = onLongSelect,
+        onToggleSelect = onToggleSelect,
+        onDragSelection = onDragSelection,
+    )
 
     Column(
-        modifier = Modifier.height(gridHeight),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(gridHeight)
+            .then(rangeSelectionModifier),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         cells.chunked(7).forEach { week ->
@@ -1398,6 +1593,7 @@ private fun MonthGrid(
                             isToday = date == today,
                             isSelected = date == selectedDate,
                             isBatchSelected = date in selectedDates,
+                            selectionMode = selectionMode,
                             showLunar = showLunar,
                             holidayRevision = holidayRevision,
                             dimmed = YearMonth.from(date) != yearMonth,
@@ -1405,6 +1601,7 @@ private fun MonthGrid(
                             onClick = { onSelect(date) },
                             onLongClick = { onLongSelect(date) },
                             onDoubleClick = { onOpenDay(date) },
+                            onBoundsChange = { rect -> hitTargets.record(date, rect) },
                         )
                     } else {
                         // 月初之前保持空白，与 DayCell 等高，保证所有行高度一致
@@ -1435,6 +1632,7 @@ private fun DayCell(
     isToday: Boolean,
     isSelected: Boolean,
     isBatchSelected: Boolean = false,
+    selectionMode: Boolean = false,
     showLunar: Boolean = false,
     holidayRevision: Int = 0,
     dimmed: Boolean = false,
@@ -1442,6 +1640,7 @@ private fun DayCell(
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
     onDoubleClick: () -> Unit = {},
+    onBoundsChange: (Rect) -> Unit = {},
 ) {
     val fontScale = LocalFontScale.current
     val haptic = LocalHapticFeedback.current
@@ -1478,6 +1677,7 @@ private fun DayCell(
 
     Box(
         modifier = modifier
+            .onGloballyPositioned { onBoundsChange(it.boundsInRoot()) }
             .padding(horizontal = 1.dp)
             .height(64.dp * fontScale)
             .clip(cellShape)
@@ -1518,18 +1718,27 @@ private fun DayCell(
                     )
                 }
             }
-            .pointerInput(date) {
-                detectTapGestures(
-                    onPress = {
-                        if (tryAwaitRelease()) onClick()
-                    },
-                    onDoubleTap = { onDoubleClick() },
-                    onLongPress = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onLongClick()
-                    },
-                )
-            }
+            .then(
+                if (selectionMode) {
+                    // 批量选择期间统一由整页手势处理：点按增减、长按拖动连续选择。
+                    Modifier
+                } else {
+                    Modifier.pointerInput(date) {
+                        var longPressed = false
+                        detectTapGestures(
+                            onPress = {
+                                if (tryAwaitRelease() && !longPressed) onClick()
+                            },
+                            onDoubleTap = { onDoubleClick() },
+                            onLongPress = {
+                                longPressed = true
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onLongClick()
+                            },
+                        )
+                    }
+                }
+            )
             .padding(horizontal = 1.dp, vertical = 4.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -1743,7 +1952,9 @@ private fun WeekView(
     compact: Boolean,
     selectedDates: Set<LocalDate>,
     onSelect: (LocalDate) -> Unit,
+    onToggleSelect: (LocalDate) -> Unit,
     onLongSelect: (LocalDate) -> Unit,
+    onDragSelection: (Set<LocalDate>, LocalDate, LocalDate) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
 ) {
     val days = remember(selectedDate) { CalendarRange.weekDays(selectedDate) }
@@ -1752,8 +1963,21 @@ private fun WeekView(
         statuses.withIndex().associate { (index, status) -> status.id to index }
     }
     val haptic = LocalHapticFeedback.current
+    val selectionMode = selectedDates.isNotEmpty()
+    // 选择某一日会改变 selectedDate，但仍在同一周内，命中表不能跟着重建。
+    val hitTargets = remember(days.first()) { DateHitTargets() }
+    val rangeSelectionModifier = rememberDateRangeSelectionModifier(
+        hitTargets = hitTargets,
+        selectedDates = selectedDates,
+        onLongSelect = onLongSelect,
+        onToggleSelect = onToggleSelect,
+        onDragSelection = onDragSelection,
+    )
 
-    SectionCard(contentPadding = PaddingValues(0.dp)) {
+    SectionCard(
+        modifier = rangeSelectionModifier,
+        contentPadding = PaddingValues(0.dp),
+    ) {
         days.forEachIndexed { index, date ->
             val dayShifts = shifts[date].orEmpty()
                 .sortedBy { statusOrder[it.statusId] ?: Int.MAX_VALUE }
@@ -1776,6 +2000,7 @@ private fun WeekView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onGloballyPositioned { rect -> hitTargets.record(date, rect.boundsInRoot()) }
                     .padding(horizontal = 6.dp, vertical = 1.dp)
                     .clip(rowShape)
                     .background(
@@ -1798,18 +2023,27 @@ private fun WeekView(
                             Modifier
                         }
                     )
-                    .pointerInput(date) {
-                        detectTapGestures(
-                            onPress = {
-                                if (tryAwaitRelease()) onSelect(date)
-                            },
-                            onDoubleTap = { onOpenDay(date) },
-                            onLongPress = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onLongSelect(date)
-                            },
-                        )
-                    }
+                    .then(
+                        if (selectionMode) {
+                            // 批量选择期间统一由整页手势处理：点按增减、长按拖动连续选择。
+                            Modifier
+                        } else {
+                            Modifier.pointerInput(date) {
+                                var longPressed = false
+                                detectTapGestures(
+                                    onPress = {
+                                        if (tryAwaitRelease() && !longPressed) onSelect(date)
+                                    },
+                                    onDoubleTap = { onOpenDay(date) },
+                                    onLongPress = {
+                                        longPressed = true
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onLongSelect(date)
+                                    },
+                                )
+                            }
+                        }
+                    )
                     .padding(horizontal = 10.dp, vertical = if (compact) 4.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
